@@ -1,0 +1,10 @@
+--delete_source
+--display_ts
+--layout DIAMOND
+--loglevel=DEBUG
+--monitor_once
+--motion_only
+--sentry_offset
+--skip_existing
+--text_overlay_fmt '{local_timestamp_rolling} - {event_city} - {event_reason} - {event_timestamp_countdown}'
+--title_screen_map

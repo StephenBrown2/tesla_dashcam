@@ -2,6 +2,7 @@
 Merges the 3 Tesla Dashcam and Sentry camera video files into 1 video. If
 then further concatenates the files together to make 1 movie.
 """
+
 import argparse
 import logging
 import os
@@ -1444,7 +1445,7 @@ def get_movie_files(source_folder, video_settings):
     # Making as a set to ensure uniqueness.
     folder_list = set()
     # Determine all the folders to scan for files. Using a SET ensuring uniqueness for the folders.
-    _LOGGER.debug(f"Determining all the folders to scan for video files")
+    _LOGGER.debug("Determining all the folders to scan for video files")
     for source_pathname in source_folder:
         _LOGGER.debug(f"Processing provided source path {source_pathname}.")
         for pathname in iglob(os.path.expanduser(os.path.expandvars(source_pathname))):
@@ -1620,7 +1621,7 @@ def get_movie_files(source_folder, video_settings):
                                     event_timestamp = event_timestamp.astimezone(
                                         timezone.utc
                                     )
-                                except ValueError as e:
+                                except ValueError:
                                     _LOGGER.warning(
                                         f"Event timestamp ({event_timestamp}) found in "
                                         f"{event_metadata_file} could not be parsed as a timestamp"
@@ -1650,7 +1651,7 @@ def get_movie_files(source_folder, video_settings):
                             if event_latitude is not None:
                                 try:
                                     event_latitude = float(event_latitude)
-                                except ValueError as e:
+                                except ValueError:
                                     pass
                             event_metadata["latitude"] = event_latitude
 
@@ -1658,7 +1659,7 @@ def get_movie_files(source_folder, video_settings):
                             if event_longitude is not None:
                                 try:
                                     event_longitude = float(event_longitude)
-                                except ValueError as e:
+                                except ValueError:
                                     pass
                             event_metadata["longitude"] = event_longitude
 
@@ -1986,10 +1987,12 @@ def create_intermediate_movie(
         replacement_strings["event_timestamp_countdown"] = (
             starting_epoch_timestamp - event_epoch_timestamp
         )
-        replacement_strings[
-            "event_timestamp_countdown_rolling"
-        ] = "%{{pts:hms:{event_timestamp_countdown}}}".format(
-            event_timestamp_countdown=replacement_strings["event_timestamp_countdown"]
+        replacement_strings["event_timestamp_countdown_rolling"] = (
+            "%{{pts:hms:{event_timestamp_countdown}}}".format(
+                event_timestamp_countdown=replacement_strings[
+                    "event_timestamp_countdown"
+                ]
+            )
         )
 
     replacement_strings["event_city"] = event_info.metadata.get("city") or "n/a"
@@ -2067,7 +2070,7 @@ def create_intermediate_movie(
     )
 
     ffmpeg_command = ffmpeg_command + ["-y", temp_movie_name]
-    _LOGGER.debug(f"FFMPEG Command: {ffmpeg_command}")
+
     print(f"FFMPEG Command: {ffmpeg_command}")
     # Run the command.
     try:
@@ -2163,7 +2166,7 @@ def create_movie(
     """Concatenate provided movie files into 1."""
     # Just return if there are no clips.
     if movie.count <= 0:
-        _LOGGER.debug(f"Movie list is empty")
+        _LOGGER.debug("Movie list is empty")
         return True
 
     title_video_filename = None
@@ -2402,7 +2405,6 @@ def create_movie(
 
     # Go through the events and add the 1st valid coordinations for location to metadata
     for event in event_info:
-
         if (
             event.metadata.get("longitude") is None
             or event.metadata.get("latitude") is None
@@ -2552,7 +2554,6 @@ def delete_intermediate(movie_files):
                         pass
 
                 try:
-
                     os.rmdir(file)
                 except OSError as exc:
                     print(
@@ -2812,7 +2813,6 @@ def process_folders(source_folders, video_settings, delete_source):
                 video_settings,
                 clip_number,
             ):
-
                 if clip_info.filename != event_info.filename:
                     delete_folder_clips.append(clip_info.filename)
 
@@ -2868,11 +2868,12 @@ def process_folders(source_folders, video_settings, delete_source):
                 f"{get_current_timestamp()}\t\tDeleting {len(delete_file_list) + 2} files and folder {event_folder}"
             )
             delete_intermediate(delete_file_list)
-            # Delete the metadata (event.json) and picture (thumb.png) files.
+            # Delete the metadata (event.json) picture (thumb.png), and clip (event.mp4) files.
             delete_intermediate(
                 [
                     os.path.join(event_folder, "event.json"),
                     os.path.join(event_folder, "thumb.png"),
+                    os.path.join(event_folder, "event.mp4"),
                 ]
             )
 
@@ -2937,7 +2938,6 @@ def process_folders(source_folders, video_settings, delete_source):
                     video_settings["chapter_offset"],
                     title_screen_map,
                 ):
-
                     if movies.get(movie).filename is not None:
                         movies_list.append(
                             (
@@ -4145,7 +4145,7 @@ def main() -> int:
     if args.motion_only:
         ffmpeg_motiononly = filter_string.format(
             input_clip=input_clip,
-            filter=f"mpdecimate=hi=64*48, setpts=N/FRAME_RATE/TB",
+            filter="mpdecimate=hi=64*48, setpts=N/FRAME_RATE/TB",
             filter_counter=filter_counter,
         )
         input_clip = f"tmp{filter_counter}"
@@ -4163,7 +4163,7 @@ def main() -> int:
     ffmpeg_hwdev = []
     ffmpeg_hwout = []
     ffmpeg_hwupload = ""
-    if not "enc" in args:
+    if "enc" not in args:
         encoding = args.encoding if "encoding" in args else "x264"
 
         # For x265 add QuickTime compatibility
@@ -4200,7 +4200,7 @@ def main() -> int:
                     if args.gpu_type == "vaapi":
                         ffmpeg_hwupload = filter_string.format(
                             input_clip=input_clip,
-                            filter=f"format=nv12,hwupload",
+                            filter="format=nv12,hwupload",
                             filter_counter=filter_counter,
                         )
                         input_clip = f"tmp{filter_counter}"
@@ -4408,7 +4408,6 @@ def main() -> int:
 
     # If we constantly run and monitor for drive added or not.
     if video_settings["run_type"] in ["MONITOR", "MONITOR_ONCE"]:
-
         video_settings.update({"skip_existing": True})
 
         trigger_exist = False
@@ -4443,7 +4442,7 @@ def main() -> int:
                     # As long as TeslaCam drive is still attached we're going to
                     # keep on waiting.
                     if trigger_exist:
-                        _LOGGER.debug(f"TeslaCam Drive still attached")
+                        _LOGGER.debug("TeslaCam Drive still attached")
                         sleep(MONITOR_SLEEP_TIME)
                         continue
 

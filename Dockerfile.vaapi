@@ -1,4 +1,4 @@
-FROM jrottenberg/ffmpeg:4.4-vaapi2004 as build-stage
+FROM jrottenberg/ffmpeg:4.4-vaapi2004 AS build-stage
 FROM python:3-bullseye
 
 COPY --from=build-stage /usr/local/bin /usr/local/bin
@@ -18,12 +18,14 @@ RUN apt-get update -y \
 
 ENV LIBRARY_PATH=/lib:/usr/lib
 
-COPY . /usr/src/app/tesla_dashcam
-RUN pip install -r requirements.txt
+COPY requirements.lock .
+RUN PYTHONDONTWRITEBYTECODE=1 pip install --no-cache-dir -r requirements.lock
 
 # Enable Logs to show on run
-ENV PYTHONUNBUFFERED=true 
+ENV PYTHONUNBUFFERED=true
 # Provide a default timezone
 ENV TZ=America/New_York
 
-ENTRYPOINT [ "python3", "tesla_dashcam/tesla_dashcam.py" ]
+COPY tesla_dashcam/tesla_dashcam.py /tesla_dashcam.py
+
+ENTRYPOINT [ "python3", "/tesla_dashcam.py" ]
